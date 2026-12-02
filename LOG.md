@@ -58,6 +58,7 @@
 **Ships with pwee only**
 - `assets/skins/pwee/` holds the pwee images, shrunk to 512px (about 300K each). `build.sh` copies only that folder into `KeyPet.app/Contents/Resources/skins/`. aemeath stays local in `~/.keypet/skins` and is never bundled.
 - On a fresh install (no `~/.keypet/pet.png` and no `skin` default yet), the app copies pwee into `~/.keypet/skins/pwee` and makes it the active pet. Existing users are untouched. Tested with a throwaway bundle id and an empty home folder.
+- The built-in dango drawing is gone. pwee is now the default pet: any slot without its own image falls back to the bundled pwee image, and "ใช้ค่าเริ่มต้น" in Settings goes back to pwee.
 - Repo: https://github.com/neahtSan/keypet-meow, branch `feat/pilot`.
 
 **Ideas, not done**

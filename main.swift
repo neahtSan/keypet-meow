@@ -186,10 +186,13 @@ func knockOut(_ img: CGImage) -> (CGImage, CGRect) {
 
 let dir = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".keypet")
 let skinsDir = dir.appendingPathComponent("skins")
+/// The default pet is the pwee skin bundled in the app; it shows whenever a slot has no image of its own.
+let bundledPwee = Bundle.main.resourceURL?.appendingPathComponent("skins/pwee")
+func defaultSprite(_ slot: Slot) -> Sprite? { bundledPwee.flatMap { Sprite(url: $0.appendingPathComponent(slot.rawValue)) } }
 
 final class Prefs: ObservableObject {
-  @Published var idle = Sprite(url: dir.appendingPathComponent(Slot.idle.rawValue))
-  @Published var press = Sprite(url: dir.appendingPathComponent(Slot.press.rawValue))
+  @Published var idle = Sprite(url: dir.appendingPathComponent(Slot.idle.rawValue)) ?? defaultSprite(.idle)
+  @Published var press = Sprite(url: dir.appendingPathComponent(Slot.press.rawValue)) ?? defaultSprite(.press)
   @Published var anim = Anim(rawValue: defaults.string(forKey: "anim") ?? "") ?? .squash {
     didSet { defaults.set(anim.rawValue, forKey: "anim") }
   }
@@ -271,7 +274,7 @@ final class Prefs: ObservableObject {
 
   func clear(_ slot: Slot) {
     try? FileManager.default.removeItem(at: dir.appendingPathComponent(slot.rawValue))
-    set(slot, nil)
+    set(slot, defaultSprite(slot))
     skin = ""
   }
 
@@ -314,41 +317,6 @@ func startTap() -> Bool {
   CGEvent.tapEnable(tap: t, enable: true)
   counter.listening = true
   return true
-}
-
-let ink = Color(red: 0.17, green: 0.12, blue: 0.09)
-
-/// Default pet: a dango skewer, drawn to fill whatever frame it gets.
-struct Dango: View {
-  var pressed: Bool
-  var body: some View {
-    GeometryReader { g in
-      let d = g.size.height / 3
-      ZStack {
-        Capsule().fill(Color(red: 0.72, green: 0.55, blue: 0.36)).frame(width: d / 6)
-        VStack(spacing: -d * 0.13) {
-          ball(Color(red: 0.96, green: 0.65, blue: 0.73), d)
-          ball(Color(red: 1, green: 0.98, blue: 0.94), d).overlay(face(d))
-          ball(Color(red: 0.62, green: 0.78, blue: 0.47), d)
-        }
-      }
-      .frame(width: g.size.width, height: g.size.height)
-    }
-  }
-  func ball(_ c: Color, _ d: CGFloat) -> some View {
-    Circle().fill(c).overlay(Circle().stroke(ink, lineWidth: d / 12)).frame(width: d, height: d)
-  }
-  func face(_ d: CGFloat) -> some View {
-    HStack(spacing: d / 4) {
-      ForEach(0..<2, id: \.self) { _ in
-        if pressed {
-          Capsule().frame(width: d / 5, height: d / 15)
-        } else {
-          Circle().frame(width: d / 7.5, height: d / 7.5)
-        }
-      }
-    }.foregroundStyle(ink)
-  }
 }
 
 struct PetView: View {
@@ -444,7 +412,7 @@ struct PetView: View {
     if let s = (c.pressed ? p.press : nil) ?? p.idle {
       Image(nsImage: s.frames[frame % s.frames.count]).resizable().scaledToFit()
     } else {
-      Dango(pressed: c.pressed)
+      Color.clear  // ponytail: only reachable when the binary runs outside KeyPet.app (no bundled pwee).
     }
   }
 }
@@ -500,7 +468,7 @@ struct SettingsView: View {
           }
         }
         Section("รูป") {
-          row("ท่าปกติ", p.idle?.frames[0], .idle, fallback: "ดังโงะ (ค่าเริ่มต้น)")
+          row("ท่าปกติ", p.idle?.frames[0], .idle, fallback: "pwee (ค่าเริ่มต้น)")
           row("ท่าตอนกดคีย์", p.press?.frames[0], .press, fallback: "ใช้รูปท่าปกติ")
         }
         Section("แอนิเมชัน") {
